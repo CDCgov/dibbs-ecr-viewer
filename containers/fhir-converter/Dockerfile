@@ -16,7 +16,7 @@ RUN dotnet publish \
   -o output
 
 # Keep ICU and time-zone data while providing curl for Docker health checks.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine-extra
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine-extra
 WORKDIR /App
 RUN apk upgrade --no-cache && apk add --no-cache curl
 COPY --from=build /App/output .
