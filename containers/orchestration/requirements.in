@@ -1,4 +1,4 @@
-pydantic>=2.14.3
+pydantic>=2.14.4
 pydantic-settings>=2.16.3
 fastapi>=0.165.0
 starlette>=1.10.0 # Transitive dependency, minimum version specified for security reasons
