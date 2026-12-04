@@ -2,7 +2,7 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 
 # Download FHIR-Converter
 
-RUN git clone https://github.com/CDCgov/dibbs-FHIR-Converter.git --branch 8.8.7 --depth 1 /App
+RUN git clone https://github.com/CDCgov/dibbs-FHIR-Converter.git --branch 8.8.8 --depth 1 /App
 
 WORKDIR /App
 
@@ -16,7 +16,7 @@ RUN dotnet publish \
   -o output
 
 # Keep ICU and time-zone data while providing curl for Docker health checks.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine-extra
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine-extra
 WORKDIR /App
 RUN apk upgrade --no-cache && apk add --no-cache curl
 COPY --from=build /App/output .
