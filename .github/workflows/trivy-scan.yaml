@@ -32,7 +32,7 @@ jobs:
         container: ${{ fromJson(needs.list-containers.outputs.all-containers) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Build container image
         run: |
@@ -40,25 +40,36 @@ jobs:
             -t dibbs/${{ matrix.container }}:scan \
             containers/${{ matrix.container }}
 
+      # Trivy runs from its container image rather than aquasecurity/trivy-action:
+      # the lockfile check can't read aquasecurity repos from Actions
+      # (github/gh-actions-lock#274). The runner mounts the workspace and the
+      # Docker socket, so Trivy sees the image built above. Bump the tag and
+      # digest together (`docker buildx imagetools inspect aquasec/trivy:<tag>`).
+      #
+      # trivy-action ignored `severity` for SARIF output (unless
+      # limit-severities-for-sarif was set), so this report has always covered
+      # every severity. The flag keeps that behavior.
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        uses: docker://aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e
         with:
-          image-ref: "dibbs/${{ matrix.container }}:scan"
-          format: "sarif"
-          output: "trivy-${{ matrix.container }}.sarif"
-          severity: "HIGH,CRITICAL"
-          ignore-unfixed: true
-          exit-code: "0"
+          args: >-
+            image
+            --format sarif
+            --output trivy-${{ matrix.container }}.sarif
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+            --ignore-unfixed
+            --exit-code 0
+            dibbs/${{ matrix.container }}:scan
 
       - name: Upload Trivy SARIF to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@v4.39.5
         if: always()
         with:
           sarif_file: "trivy-${{ matrix.container }}.sarif"
           category: "trivy-${{ matrix.container }}"
 
       - name: Upload SARIF as artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: trivy-sarif-${{ matrix.container }}
