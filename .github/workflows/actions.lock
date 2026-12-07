@@ -14,7 +14,7 @@ workflows:
         - 'github/codeql-action@v4.39.5'
     '.github/workflows/container-ecr-viewer.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v7.1.0'
+        - 'actions/setup-node@v7.2.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'codecov/codecov-action@v7.1.1'
         - 'docker/build-push-action@v7.4.0'
@@ -62,7 +62,7 @@ workflows:
         - 'docker/login-action@v4.8.0'
         - 'docker/metadata-action@v6.2.0'
         - 'docker/setup-buildx-action@v4.4.1'
-        - 'endbug/add-and-commit@v10.0.0'
+        - 'endbug/add-and-commit@v11.1.1'
     '.github/workflows/linting-python.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v7.1.0'
@@ -96,9 +96,9 @@ dependencies:
         commit: 'sha1-ed597411d8f924073f98dfc5c65a23a2325f34cd'
         owner_id: 44036562
         repo_id: 205262760
-    'actions/setup-node@v7.1.0':
-        ref: 'v7.1.0'
-        commit: 'sha1-949feb2413d6458794dcd2491c4babbbce0c15c1'
+    'actions/setup-node@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
     'actions/setup-python@v7.1.0':
@@ -138,9 +138,9 @@ dependencies:
         commit: 'sha1-f87e5991a6d7451dcb8d9637bfbc97413f497069'
         owner_id: 5429470
         repo_id: 288485773
-    'endbug/add-and-commit@v10.0.0':
-        ref: 'v10.0.0'
-        commit: 'sha1-290ea2c423ad77ca9c62ae0f5b224379612c0321'
+    'endbug/add-and-commit@v11.1.1':
+        ref: 'v11.1.1'
+        commit: 'sha1-cc9c08ba6c8df3b93a8f2db63e89b98368ae2ae8'
         owner_id: 26386270
         repo_id: 209101661
     'github/codeql-action@v4.39.5':
