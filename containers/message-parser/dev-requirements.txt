@@ -1,4 +1,4 @@
-httpx>=0.28.1
+httpx>=0.29.0
 lxml>=6.2.1
 pytest>=9.2.0
 rich>=15.0.0
