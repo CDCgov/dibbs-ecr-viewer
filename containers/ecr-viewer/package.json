@@ -58,7 +58,7 @@
     "mssql": "^12.8.4",
     "next": "^16.5.0",
     "next-auth": "^4.24.15",
-    "node-html-parser": "^9.0.10",
+    "node-html-parser": "^9.0.22",
     "pg": "^8.23.1",
     "postcss-discard-comments": "^9.0.8",
     "postcss-flexbugs-fixes": "^5.0.2",
