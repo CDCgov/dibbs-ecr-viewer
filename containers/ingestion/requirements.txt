@@ -399,9 +399,9 @@ fastapi==0.165.0 \
     --hash=sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b \
     --hash=sha256:dd94d4128319c1e1d50535ab023ab698f850a4d2822f0e181747b46f4ff3c0ab
     # via -r requirements.in
-fhirpathpy==2.2.4 \
-    --hash=sha256:5ea363963598a9c8c23425b6594986dc8c8e33600656b70639e088f0c62c355d \
-    --hash=sha256:ff592994edb7a30fd499e1462f3f7ec6d83568df58487e9d522ead2f7a85ffdb
+fhirpathpy==3.0.2 \
+    --hash=sha256:194bcce77772efe2e32af275d28a8d3dacb8bd9c961c767e2dae6376de34fb62 \
+    --hash=sha256:311e456e35761168707330904a390dd6daccef0cf3325cce0e5d8c5c5223d287
     # via -r requirements.in
 google-api-core==2.37.0 \
     --hash=sha256:cf58f220aa797f1ffdda52194c4c7d72efeced09297c2976529f8135f6d85b9a \
