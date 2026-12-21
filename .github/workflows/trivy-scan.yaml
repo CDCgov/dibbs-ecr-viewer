@@ -62,7 +62,7 @@ jobs:
             dibbs/${{ matrix.container }}:scan
 
       - name: Upload Trivy SARIF to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4.39.5
+        uses: github/codeql-action/upload-sarif@v4.39.7
         if: always()
         with:
           sarif_file: "trivy-${{ matrix.container }}.sarif"
