@@ -1,8 +1,9 @@
 import { Transaction } from "kysely";
-import NextAuth, { CallbacksOptions, EventCallbacks } from "next-auth";
+import NextAuth, { EventCallbacks } from "next-auth";
 
 import { dbIsValid } from "@/app/api/migrate-db/migrate";
 import { Core } from "@/app/data/metadataDb/types/core";
+import { dbDialect } from "@/app/data/metadataDb/utils/db-config";
 import { audit } from "@/app/services/auditLogService";
 
 import { providers } from "./providers";
@@ -21,33 +22,31 @@ export const handler = NextAuth({
       else if (new URL(url).origin === baseUrl) return url;
       return defaultUrl;
     },
-    signIn: audit(
-      "user",
-      "signin",
-      async (
-        params: Parameters<CallbacksOptions["signIn"]>[0],
-        trx: Transaction<Core>,
-      ) => {
-        if (params.user?.email) {
-          // Update the last log in and user's name to match the IDP
-          try {
-            await trx
-              .updateTable("user")
-              .set({ date_of_last_login: new Date(), name: params.user.name })
-              .where("email", "=", params.user.email)
-              .execute();
-          } catch (e) {
-            // Don't stop login flow if the db isn't in a valid state
-            if (await dbIsValid()) {
-              throw e;
-            }
-          }
-          return true;
-        } else {
-          return false;
-        }
-      },
-    ),
+    async signIn(params) {
+      const { email, name } = params.user ?? {};
+      if (!email) return false;
+      if (!dbDialect()) return true;
+
+      try {
+        await audit("user", "signin", async (_params, trx) => {
+          await trx
+            .updateTable("user")
+            .set({ date_of_last_login: new Date(), name })
+            .where("email", "=", email)
+            .execute();
+        })(params);
+      } catch (error) {
+        // Check migration status after the failed transaction rolls back.
+        if (await dbIsValid()) throw error;
+        console.warn({
+          message:
+            "Could not audit sign-in because database migrations are pending",
+          error,
+        });
+      }
+
+      return true;
+    },
   },
   events: {
     signOut: audit(
