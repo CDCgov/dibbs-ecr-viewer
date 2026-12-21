@@ -1,28 +1,28 @@
 azure-core>=1.41.0
-azure-identity>=1.27.0
+azure-identity>=1.27.1
 azure-keyvault-secrets>=4.12.0
 azure-storage-blob>=12.31.1
-cryptography>=50.0.2 # Transitive dependency, minimum version specified for security reasons
-fastapi>=0.165.0
-fhirpathpy>=2.2.4
-google-auth>=2.62.2
-google-cloud-storage>=3.17.1
+cryptography>=51.0.1 # Transitive dependency, minimum version specified for security reasons
+fastapi>=0.168.1
+fhirpathpy>=3.0.3
+google-auth>=2.63.7
+google-cloud-storage>=3.18.1
 h11>=0.16.0 # Transitive dependency, minimum version specified for security reasons
-msal>=1.38.0,<2 # Transitive dependency, minimum version specified for security reasons, maximum version set for azure-identity compatibility
-httpx2>=2.16.2
-phonenumbers>=9.0.43
+msal>=1.40.0,<2 # Transitive dependency, minimum version specified for security reasons, maximum version set for azure-identity compatibility
+httpx2>=2.18.1
+phonenumbers>=9.0.45
 polling>=0.3.2
 pyasn1>=0.6.5 # Transitive dependency, minimum version specified for security reasons
-pydantic>=2.14.3
+pydantic>=2.14.4
 pycountry>=26.2.16
-pydantic-settings>=2.16.3
+pydantic-settings>=2.16.4
 pyjwt>=2.15.0 # Transitive dependency, minimum version specified for security reasons
-rapidfuzz>=3.14.6
+rapidfuzz>=3.14.7
 requests>=2.34.2
 smartystreets_python_sdk>=8.3.0
 starlette>=1.10.0 # Transitive dependency, minimum version specified for security reasons
-urllib3>=2.7.0
-uvicorn[standard]>=0.54.0
+urllib3>=2.8.1
+uvicorn[standard]>=0.58.0
 # Minimum versions with Python 3.15 Alpine wheels for uvicorn's standard extras.
-pyyaml>=6.0.4
-uvloop>=0.23.0; sys_platform != "win32" and platform_python_implementation == "CPython"
+pyyaml>=6.0.5
+uvloop>=0.24.0; sys_platform != "win32" and platform_python_implementation == "CPython"

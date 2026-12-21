@@ -30,9 +30,9 @@ jobs:
   javascript-linting:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{env.NODE_VERSION}}
       - name: Lint javascript for ${{env.CONTAINER}}
@@ -46,9 +46,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{env.NODE_VERSION}}
       - name: Install dependencies
@@ -58,7 +58,7 @@ jobs:
         working-directory: ./containers/${{env.CONTAINER}}
         run: npm test
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@v7.1.1
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -68,13 +68,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@v4.4.1
 
       - name: Build ${{ env.CONTAINER }} Container
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@v7.4.0
         with:
           context: ./containers/${{ env.CONTAINER }}
           file: ./containers/${{ env.CONTAINER }}/Dockerfile
@@ -105,19 +105,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Bail out if Dependabot and Azure AD
-        if: ${{ matrix.azure_ad && github.actor == 'dependabot[bot]'}}
-        uses: actions/github-script@v9
-        with:
-          script: |
-            core.setFailed(
-            `Dependabot can't run e2e tests against Azure AD due to lack of access to secrets 🔐. Run manually if needed for PR review.`
-            )
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{env.NODE_VERSION}}
 
@@ -175,7 +166,7 @@ jobs:
           # -e HOME=/tmp & --user 1001     : Runs as the GitHub runner user to prevent root file permission errors
           # -e CI=true                     : Propagates CI status so playwright.config.ts uses workers:1 and retries:1
           # -v ...:/work & -w /work        : Mounts our code into the container and sets the working directory
-          CMD="docker run --rm --network host --ipc=host --security-opt seccomp=unconfined -e HOME=/tmp -e CI=true --user 1001:1001 -v ${{ github.workspace }}/containers/${{ env.CONTAINER }}:/work -w /work mcr.microsoft.com/playwright:v1.64.1-resolute"
+          CMD="docker run --rm --network host --ipc=host --security-opt seccomp=unconfined -e HOME=/tmp -e CI=true --user 1001:1001 -v ${{ github.workspace }}/containers/${{ env.CONTAINER }}:/work -w /work mcr.microsoft.com/playwright:v1.66.0-resolute"
           echo "PLAYWRIGHT_DOCKER=$CMD" >> $GITHUB_ENV
 
       - name: Run Playwright tests - Migrations
@@ -195,7 +186,7 @@ jobs:
         run: docker compose --profile "*" down
 
       - name: Upload playwright report - Migrations
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: playwright-report-migrations-${{ matrix.config }}
@@ -233,7 +224,7 @@ jobs:
         run: docker compose --profile "*" down
 
       - name: Upload playwright report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: playwright-report-${{ matrix.config }}
@@ -241,7 +232,7 @@ jobs:
           retention-days: 5
 
       - name: Upload Lighthouse report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: lighthouse-report-${{ matrix.config }}
@@ -258,7 +249,7 @@ jobs:
 
       - name: Archive docker logs
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: logs-${{ matrix.config }}
           path: ./containers/${{env.CONTAINER}}/tests/e2e/e2e-run.log
@@ -278,10 +269,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{env.NODE_VERSION}}
 
@@ -313,7 +304,7 @@ jobs:
         run: npm run test:integration:${{ matrix.db_type }}
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@v7.1.1
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
