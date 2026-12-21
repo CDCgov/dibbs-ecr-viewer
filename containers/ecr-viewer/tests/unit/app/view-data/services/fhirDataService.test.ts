@@ -85,19 +85,22 @@ describe("getFhirData", () => {
 
     it("should return 404 when file not found", async () => {
       jest.spyOn(console, "error").mockImplementation(() => {});
+      const config = {
+        url: new URL("https://ecr-viewer.test/1234.json"),
+        headers: new Headers(),
+      };
+      const notFoundResponse = Object.assign(
+        new Response(null, { status: 404 }),
+        {
+          config,
+          data: null,
+        },
+      );
       (gcpClient as jest.Mock).mockReturnValue({
         file: () => ({
           download: () =>
             Promise.reject(
-              new GaxiosError(
-                "Not found",
-                {
-                  url: new URL("https://ecr-viewer.test/1234.json"),
-                  headers: new Headers(),
-                },
-                undefined,
-                { code: 404 },
-              ),
+              new GaxiosError("Not found", config, notFoundResponse),
             ),
         }),
       });

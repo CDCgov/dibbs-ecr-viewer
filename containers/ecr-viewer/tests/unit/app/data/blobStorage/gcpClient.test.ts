@@ -1,4 +1,5 @@
 import { Storage } from "@google-cloud/storage";
+import { PassThroughClient } from "google-auth-library";
 
 import {
   deleteFromGCP,
@@ -52,6 +53,12 @@ describe("gcp", () => {
   });
 
   describe("client", () => {
+    beforeEach(() => {
+      delete process.env.GCP_API_ENDPOINT;
+      delete process.env.GCP_PROJECT_ID;
+      delete process.env.GCP_CREDENTIALS;
+    });
+
     it("should return undefined if ECR_BUCKET_NAME is not set", () => {
       process.env.ECR_BUCKET_NAME = "";
       expect(gcpClient()).toBeUndefined();
@@ -62,7 +69,7 @@ describe("gcp", () => {
       expect(gcpClient()).toBeUndefined();
     });
 
-    it("should call Storage without any values", () => {
+    it("uses default authentication when no endpoint is configured", () => {
       const bucket = gcpClient();
 
       expect(bucket).toBeDefined();
@@ -71,32 +78,36 @@ describe("gcp", () => {
         apiEndpoint: undefined,
         credentials: undefined,
         projectId: undefined,
-      });
-    });
-    it("should call Storage without any values", () => {
-      const bucket = gcpClient();
-
-      expect(bucket).toBeDefined();
-      expect(mockBucket).toHaveBeenCalledExactlyOnceWith("fake-bucket");
-      expect(Storage).toHaveBeenCalledExactlyOnceWith({
-        apiEndpoint: undefined,
-        credentials: undefined,
-        projectId: undefined,
+        useAuthWithCustomEndpoint: true,
       });
     });
 
-    it("should call Storage without all related environment variables", () => {
+    it("uses the pass-through auth client for localhost with a port", () => {
       process.env.GCP_API_ENDPOINT = "http://localhost:8080";
       process.env.GCP_PROJECT_ID = "projectId";
-      process.env.GCP_CREDENTIALS = JSON.stringify({ key: "fake-key" });
-      const bucket = gcpClient();
 
-      expect(bucket).toBeDefined();
+      expect(gcpClient()).toBeDefined();
       expect(mockBucket).toHaveBeenCalledExactlyOnceWith("fake-bucket");
       expect(Storage).toHaveBeenCalledExactlyOnceWith({
         apiEndpoint: "http://localhost:8080",
+        authClient: expect.any(PassThroughClient),
+        projectId: "projectId",
+        useAuthWithCustomEndpoint: true,
+      });
+    });
+
+    it("uses normal authentication for a non-localhost endpoint", () => {
+      process.env.GCP_API_ENDPOINT = "https://localhost.example.test:8080";
+      process.env.GCP_PROJECT_ID = "projectId";
+      process.env.GCP_CREDENTIALS = JSON.stringify({ key: "fake-key" });
+
+      expect(gcpClient()).toBeDefined();
+      expect(mockBucket).toHaveBeenCalledExactlyOnceWith("fake-bucket");
+      expect(Storage).toHaveBeenCalledExactlyOnceWith({
+        apiEndpoint: "https://localhost.example.test:8080",
         credentials: { key: "fake-key" },
         projectId: "projectId",
+        useAuthWithCustomEndpoint: true,
       });
     });
   });

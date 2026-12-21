@@ -173,7 +173,7 @@ const getGcp = async (ecr_id: string | null): Promise<FhirDataResponse> => {
       error,
     );
 
-    if (error instanceof GaxiosError && error.code === 404) {
+    if (error instanceof GaxiosError && error.response?.status === 404) {
       return { payload: { message: UNKNOWN_ECR_ID }, status: 404 };
     }
 
