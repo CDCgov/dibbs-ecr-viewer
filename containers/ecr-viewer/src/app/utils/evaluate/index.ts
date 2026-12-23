@@ -33,13 +33,12 @@ import {
 import { notEmpty } from "@/app/utils/data-utils";
 import {
   FhirIndex,
-  clearFhirIndexCache,
   getResourceById,
 } from "@/app/view-data/services/fhirResourcesIndexService";
 
 import { PathTypes, ValueX, FhirPath } from "./fhir-paths";
 
-let evaluateCache = new WeakMap<object, Map<string, unknown[]>>();
+const evaluateCache = new WeakMap<object, Map<string, unknown[]>>();
 
 type FhirData = Element | Element[] | FhirResource | undefined;
 
@@ -164,14 +163,6 @@ export const evaluateOneAndCheck = <Result>(
   }
 
   return res[0];
-};
-
-/**
- * Reset evaluation results and bundle indexes.
- */
-export const clearEvaluateCache = () => {
-  evaluateCache = new WeakMap<object, Map<string, unknown[]>>();
-  clearFhirIndexCache();
 };
 
 /**

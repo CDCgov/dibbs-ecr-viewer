@@ -17,18 +17,13 @@ export interface FhirIndex {
   duplicateReferenceCounts?: Map<string, number>;
 }
 
-let indexCache = new WeakMap<Bundle, FhirIndex>();
-
-/** Reset cached indexes when clearing evaluations of mutated bundles. */
-export const clearFhirIndexCache = () => {
-  indexCache = new WeakMap<Bundle, FhirIndex>();
-};
+const indexCache = new WeakMap<Bundle, FhirIndex>();
 
 /**
  * Builds an index of FHIR resources from a given FHIR bundle.
  * NOTE: Index should only be accessed indirectly via helper functions below.
- * Reuses the index for the same bundle object. Entries and resource IDs/types must
- * remain unchanged until the evaluation caches are cleared.
+ * Reuses the index for the same bundle object. Use a new bundle object when
+ * entries, resource IDs, or resource types change.
  *
  * Extracts all resources from a given FHIR bundle and organizes them into two maps:
  * 1. `fhirIndexByType` – an map of resources keyed by `resourceType` mapping to an array of all resources of that type.

@@ -4,7 +4,6 @@ import fhirpath_r4_model from "fhirpath/fhir-context/r4";
 import BundleMiscNotes from "../../../../../../test-data/fhir/BundleMiscNotes.json";
 import BundlePatient from "../../../../../../test-data/fhir/BundlePatient.json";
 import {
-  clearEvaluateCache,
   evaluateAll,
   evaluateAllAndCheck,
   evaluateAllReferences,
@@ -397,17 +396,35 @@ describe("Evaluate Reference", () => {
     ).toBe(otherPatient);
   });
 
-  it("clears the reference index along with cached evaluations", () => {
-    const bundle = makeBundle();
-    expect(
-      evaluateReference(getFhirIndex(bundle), "Patient/2"),
-    ).toBeUndefined();
+  it("evaluates and resolves new entries in a later version of the same bundle", () => {
+    const firstEntry = {
+      fullUrl: "https://example.org/Patient/1",
+      resource: patient,
+    };
+    const original: Bundle = {
+      resourceType: "Bundle",
+      type: "collection",
+      id: "report",
+      entry: [firstEntry],
+    };
     const otherPatient: Patient = { resourceType: "Patient", id: "2" };
-    bundle.entry!.push({ resource: otherPatient });
+    const updated = {
+      ...original,
+      entry: [firstEntry, { resource: otherPatient }],
+    };
 
-    clearEvaluateCache();
-
-    expect(evaluateReference(getFhirIndex(bundle), "Patient/2")).toBe(
+    const patientIds = (bundle: Bundle) =>
+      evaluateAllAndCheck<string>(
+        bundle,
+        "entry.resource.Patient.id",
+        "string",
+      );
+    expect(patientIds(original)).toEqual(["1"]);
+    expect(
+      evaluateReference(getFhirIndex(original), "Patient/2"),
+    ).toBeUndefined();
+    expect(patientIds(updated)).toEqual(["1", "2"]);
+    expect(evaluateReference(getFhirIndex(updated), "Patient/2")).toBe(
       otherPatient,
     );
   });

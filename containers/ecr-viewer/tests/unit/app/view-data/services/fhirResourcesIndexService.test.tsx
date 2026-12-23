@@ -2,7 +2,6 @@ import { Bundle, Composition, Observation, Patient } from "fhir/r4";
 
 import {
   FhirIndex,
-  clearFhirIndexCache,
   getFhirIndex,
   getOneResourceByType,
   getResourceById,
@@ -63,10 +62,20 @@ describe("fhirResourcesIndexService Tests", () => {
       expect(getFhirIndex(BundleSample)).toBe(index);
       expect(getFhirIndex({ ...BundleSample })).not.toBe(index);
     });
-    it("rebuilds the index when its cache is cleared", () => {
-      const index = getFhirIndex(BundleSample);
-      clearFhirIndexCache();
-      expect(getFhirIndex(BundleSample)).not.toBe(index);
+    it("keeps each bundle's index when lookups alternate between versions", () => {
+      const original = getFhirIndex(BundleSample);
+      const updatedBundle = {
+        ...BundleSample,
+        entry: BundleSample.entry!.slice(0, 2),
+      };
+      const updated = getFhirIndex(updatedBundle);
+
+      expect(getResourceById(updated, "Observation", "3")).toBeUndefined();
+      expect(getFhirIndex(BundleSample)).toBe(original);
+      expect(getResourceById(original, "Observation", "3")).toBe(
+        resource3.resource,
+      );
+      expect(getFhirIndex(updatedBundle)).toBe(updated);
     });
     it("counts duplicate references and keeps all resources in the type list", () => {
       const duplicate: Observation = {
