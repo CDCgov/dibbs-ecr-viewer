@@ -14,7 +14,6 @@ export type FhirIndexByTypeAndId = {
 export interface FhirIndex {
   fhirIndexByType: FhirIndexByType;
   fhirIndexByTypeAndId: FhirIndexByTypeAndId;
-  duplicateReferenceCounts?: Map<string, number>;
 }
 
 const indexCache = new WeakMap<Bundle, FhirIndex>();
@@ -24,6 +23,7 @@ const indexCache = new WeakMap<Bundle, FhirIndex>();
  * NOTE: Index should only be accessed indirectly via helper functions below.
  * Reuses the index for the same bundle object. Use a new bundle object when
  * entries, resource IDs, or resource types change.
+ * Logs duplicate type/ID pairs and keeps the first match for reference lookups.
  *
  * Extracts all resources from a given FHIR bundle and organizes them into two maps:
  * 1. `fhirIndexByType` – an map of resources keyed by `resourceType` mapping to an array of all resources of that type.
@@ -58,9 +58,9 @@ export const getFhirIndex = (fhirBundle: Bundle | undefined): FhirIndex => {
         resourceType
       ] ??= Object.create(null));
       if (Object.hasOwn(resourcesById, resourceId)) {
-        const reference = `${resourceType}/${resourceId}`;
-        const counts = (index.duplicateReferenceCounts ??= new Map());
-        counts.set(reference, (counts.get(reference) ?? 1) + 1);
+        console.error(
+          `Multiple resources exist with type ${resourceType} and ID ${resourceId}.`,
+        );
       } else {
         resourcesById[resourceId] = resource;
       }
@@ -120,8 +120,7 @@ export function getOneResourceByType<T extends Resource>(
 }
 
 /**
- * Returns a FHIR resource by type and ID.
- * Returns the first duplicate and logs a diagnostic when that reference is requested.
+ * Returns the first FHIR resource matching the given type and ID.
  * NOTE: should only be accessed by evaluateReference
  * @template T - The expected FHIR Resource type (e.g., Observation, Patient).
  * @param fhirIndex - FHIR resources indexed by type & by ID
@@ -135,12 +134,6 @@ export function getResourceById<T extends Resource>(
   type: T["resourceType"],
   id: string,
 ): T | undefined {
-  const count = fhirIndex.duplicateReferenceCounts?.get(`${type}/${id}`);
-  if (count) {
-    console.error(
-      `Expected one result, but got ${count}. Reference: ${type}/${id}`,
-    );
-  }
   if (!Object.hasOwn(fhirIndex.fhirIndexByTypeAndId, type)) return undefined;
   const resources = fhirIndex.fhirIndexByTypeAndId[type];
   return resources && Object.hasOwn(resources, id)

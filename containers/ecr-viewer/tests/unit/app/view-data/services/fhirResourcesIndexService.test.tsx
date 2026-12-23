@@ -77,21 +77,6 @@ describe("fhirResourcesIndexService Tests", () => {
       );
       expect(getFhirIndex(updatedBundle)).toBe(updated);
     });
-    it("counts duplicate references and keeps all resources in the type list", () => {
-      const duplicate: Observation = {
-        resourceType: "Observation",
-        id: "2",
-        status: "final",
-        code: {},
-      };
-      const index = getFhirIndex({
-        ...BundleSample,
-        entry: [...BundleSample.entry!, { resource: duplicate }],
-      });
-
-      expect(index.duplicateReferenceCounts?.get("Observation/2")).toBe(2);
-      expect(getResourcesByType(index, "Observation")).toHaveLength(3);
-    });
     it("distinguishes resource types that share an ID", () => {
       const patient: Patient = { resourceType: "Patient", id: "2" };
       const index = getFhirIndex({
@@ -99,7 +84,6 @@ describe("fhirResourcesIndexService Tests", () => {
         entry: [...BundleSample.entry!, { resource: patient }],
       });
 
-      expect(index.duplicateReferenceCounts).toBeUndefined();
       expect(getResourceById(index, "Patient", "2")).toBe(patient);
       expect(getResourceById(index, "Observation", "2")).toBe(
         resource2.resource,
@@ -114,7 +98,6 @@ describe("fhirResourcesIndexService Tests", () => {
           entry: [{ resource: patient }],
         });
 
-        expect(index.duplicateReferenceCounts).toBeUndefined();
         expect(getResourceById(index, "Patient", id)).toBe(patient);
       },
     );

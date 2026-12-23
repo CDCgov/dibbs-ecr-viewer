@@ -16,6 +16,7 @@ import fhirPathMappings from "@/app/utils/evaluate/fhir-paths";
 import {
   FhirIndex,
   getFhirIndex,
+  getResourcesByType,
 } from "@/app/view-data/services/fhirResourcesIndexService";
 
 describe("evaluate", () => {
@@ -429,22 +430,21 @@ describe("Evaluate Reference", () => {
     );
   });
 
-  it("resolves duplicates without FHIRPath and diagnoses only the duplicated reference", () => {
+  it("logs duplicates during indexing and resolves the first match without FHIRPath", () => {
     const spy = jest.spyOn(console, "error").mockImplementation(() => {});
     const evaluateSpy = jest.spyOn(require("fhirpath"), "evaluate");
     try {
       const duplicate: Patient = { ...patient, active: false };
       const unique: Patient = { resourceType: "Patient", id: "2" };
-      const fhirIndex = getFhirIndex(
-        makeBundle([patient, duplicate, duplicate, unique]),
+      const fhirIndex = getFhirIndex(makeBundle([patient, duplicate, unique]));
+      expect(spy).toHaveBeenCalledWith(
+        "Multiple resources exist with type Patient and ID 1.",
       );
+      expect(getResourcesByType(fhirIndex, "Patient")).toHaveLength(3);
       expect(evaluateReference(fhirIndex, "Patient/2")).toBe(unique);
       expect(evaluateReference(fhirIndex, "Patient/missing")).toBeUndefined();
-      expect(spy).not.toHaveBeenCalled();
       expect(evaluateReference(fhirIndex, "Patient/1")).toBe(patient);
-      expect(spy).toHaveBeenCalledWith(
-        expect.stringContaining("Expected one result, but got 3."),
-      );
+      expect(spy).toHaveBeenCalledTimes(1);
       expect(evaluateSpy).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
