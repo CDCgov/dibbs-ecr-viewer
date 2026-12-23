@@ -47,6 +47,8 @@ import EvaluateTable, {
 import { JsonTable } from "@/app/view-data/components/JsonTable";
 import { UnstyledDividedList } from "@/app/view-data/components/UnstyledDividedList";
 
+import { getFhirIndex } from "./fhirResourcesIndexService";
+
 // =============================================================================
 // Encounter Info: Encounter Details
 // =============================================================================
@@ -61,8 +63,10 @@ export const evaluateEncounterDiagnosis = (
   fhirBundle: Bundle,
   encounter: Encounter | undefined,
 ) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   return evaluateAllReferences<Condition>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.encounterDiagnosisRef,
     { id: encounter?.id },
   )
@@ -77,11 +81,12 @@ export const evaluateEncounterDiagnosis = (
  * @returns An array of evaluated and formatted provider data.
  */
 export const evaluateEncounterCareTeamTable = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const encounterRef = evaluateOne(
     fhirBundle,
     fhirPathMappings.compositionEncounterRef,
   );
-  const encounter = evaluateReference<Encounter>(fhirBundle, encounterRef);
+  const encounter = evaluateReference<Encounter>(fhirIndex, encounterRef);
   const participants = evaluateAll(
     encounter,
     fhirPathMappings.encounterParticipants,
@@ -125,8 +130,10 @@ export const evaluateEncounterCareTeamTable = (fhirBundle: Bundle) => {
  * @returns An array of evaluated and formatted encounter data.
  */
 export const evaluateEncounterData = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const encounter = evaluateOneReference<Encounter>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.compositionEncounterRef,
   );
   const encounterData = [
@@ -171,8 +178,10 @@ const evaluateEncounterDiagnosisData = (
   code: string,
   caption: string,
 ) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const dx = evaluateAllReferences<Condition>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.hospitalEncounterDiagnosisRef,
     { code },
   );
@@ -202,8 +211,10 @@ const evaluateEncounterDiagnosisData = (
 export const returnAdmissionMedicationsTable = (
   fhirBundle: Bundle,
 ): React.JSX.Element | undefined => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const admissionMedications = evaluateAllReferences(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.admissionMedicationRefs,
   );
 
@@ -219,7 +230,7 @@ export const returnAdmissionMedicationsTable = (
           el,
           fhirPathMappings.medicationAdministrationMedicationRef,
         );
-        const medication = evaluateReference(fhirBundle, medRef);
+        const medication = evaluateReference(fhirIndex, medRef);
         return evaluateValue(medication, fhirPathMappings.code);
       },
     },
@@ -261,12 +272,13 @@ const evaluateAdmissionMedicationDetails = (
   fhirBundle: Bundle,
   element: Element,
 ) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const performerRefs = evaluateAll(
     element,
     fhirPathMappings.medicationAdministrationPerformerRef,
   );
   const authors = performerRefs
-    .map((r) => evaluateReference<Practitioner>(fhirBundle, r.reference))
+    .map((r) => evaluateReference<Practitioner>(fhirIndex, r.reference))
     .filter(notEmpty);
 
   const reactionRefs = evaluateAll(
@@ -275,7 +287,7 @@ const evaluateAdmissionMedicationDetails = (
   );
 
   const adverseEvents = reactionRefs
-    .map((r) => evaluateReference<AdverseEvent>(fhirBundle, r.reference))
+    .map((r) => evaluateReference<AdverseEvent>(fhirIndex, r.reference))
     .filter(notEmpty);
 
   if (authors.length === 0 && adverseEvents.length === 0) {
@@ -403,11 +415,12 @@ export const getLocationName = (
     return encounterLocationDisplay;
   }
 
+  const fhirIndex = getFhirIndex(bundle);
   const references = encounter?.location
     ?.filter((location) => location.location.reference)
     .map((location) => location.location.reference);
   const locations = references
-    ?.map((reference) => evaluateReference<Location>(bundle, reference))
+    ?.map((reference) => evaluateReference<Location>(fhirIndex, reference))
     ?.filter((location) => location?.name);
   const locationName = locations?.at(0)?.name;
 
@@ -420,8 +433,10 @@ export const getLocationName = (
  * @returns An array of evaluated and formatted facility data.
  */
 export const evaluateFacilityData = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const encounter = evaluateOneReference<Encounter>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.compositionEncounterRef,
   );
 
@@ -429,10 +444,10 @@ export const evaluateFacilityData = (fhirBundle: Bundle) => {
     encounter,
     fhirPathMappings.facilityLocationRef,
   );
-  const location = evaluateReference<Location>(fhirBundle, locationRef);
+  const location = evaluateReference<Location>(fhirIndex, locationRef);
 
   const orgRef = evaluateOne(encounter, fhirPathMappings.facilityOrgRef);
-  const org = evaluateReference<Organization>(fhirBundle, orgRef);
+  const org = evaluateReference<Organization>(fhirIndex, orgRef);
 
   const facilityData = [
     {
@@ -479,16 +494,17 @@ export const evaluatePractitionerRoleReference = (
 ): { practitioner?: Practitioner; organization?: Organization } => {
   if (!practitionerRoleRef) return {};
 
+  const fhirIndex = getFhirIndex(fhirBundle);
   const practitionerRole = evaluateReference<PractitionerRole>(
-    fhirBundle,
+    fhirIndex,
     practitionerRoleRef,
   );
   const practitioner = evaluateReference<Practitioner>(
-    fhirBundle,
+    fhirIndex,
     practitionerRole?.practitioner?.reference,
   );
   const organization = evaluateReference<Organization>(
-    fhirBundle,
+    fhirIndex,
     practitionerRole?.organization?.reference,
   );
 
@@ -501,8 +517,10 @@ export const evaluatePractitionerRoleReference = (
  * @returns An array of evaluated and formatted provider data.
  */
 export const evaluateProviderData = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const encounter = evaluateOneReference<Encounter>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.compositionEncounterRef,
   );
 
