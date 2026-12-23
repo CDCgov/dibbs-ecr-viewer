@@ -363,7 +363,7 @@ export const isFhirDateTime = (str: string): boolean => {
  * must be provided as a type parameter. This will also be checked at runtime and an
  * error logged if it does not match.
  *
- * For duplicate type/ID pairs, returns the first resource and logs a diagnostic.
+ * For duplicate type/ID pairs, returns the first resource found.
  * @param fhirIndex - FHIR resources indexed by type & by ID
  * @param ref - The reference string (e.g., "Patient/123").
  * @returns The FHIR Resource or undefined if not found.
