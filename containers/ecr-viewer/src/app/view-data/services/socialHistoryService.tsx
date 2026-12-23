@@ -45,7 +45,7 @@ import { UnstyledDividedList } from "@/app/view-data/components/UnstyledDividedL
 import { sortResourcesByDate } from "@/app/view-data/utils/fhir-data-utils";
 
 import { getPatient } from "./demographicsService";
-import { FhirIndex } from "./fhirResourcesIndexService";
+import { FhirIndex, getFhirIndex } from "./fhirResourcesIndexService";
 
 /**
  * Evaluates social data from the FHIR bundle and formats it into structured data for display.
@@ -309,6 +309,7 @@ export const evaluateTobaccoUse = (fhirBundle: Bundle) => {
  * @returns An array of evaluated and formatted occupation history data.
  */
 export const evaluateOccupationHistory = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const jobObs = [
     // Employment detail(s) may come from a Past or Present Occupation Obs
     ...evaluateAll(
@@ -344,7 +345,7 @@ export const evaluateOccupationHistory = (fhirBundle: Bundle) => {
           "extension.where(url = 'http://hl7.org/fhir/us/odh/StructureDefinition/odh-Employer-extension').value",
         );
         const employer = evaluateReference<RelatedPerson | Organization>(
-          fhirBundle,
+          fhirIndex,
           employerRef,
         );
 
@@ -539,9 +540,10 @@ const evaluateTravelHistoryDetails = (
   fhirBundle: Bundle,
   travelObs: Element,
 ) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const memberRefs = evaluateAll(travelObs, fhirPathMappings.hasMember);
   const obs = memberRefs
-    .map((ref) => evaluateReference<Observation>(fhirBundle, ref))
+    .map((ref) => evaluateReference<Observation>(fhirIndex, ref))
     .filter(notEmpty);
 
   const transportObs = obs.filter(
@@ -671,6 +673,7 @@ const ExposureDetails = ({
   fhirBundle: Bundle;
   exposureObs: Observation;
 }) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const baseInfo = [
     {
       title: "Exposure Type",
@@ -712,7 +715,7 @@ const ExposureDetails = ({
   }
 
   const relatedThings = (exposureObs?.focus || [])
-    .map((ref) => evaluateReference<RelatedPerson>(fhirBundle, ref))
+    .map((ref) => evaluateReference<RelatedPerson>(fhirIndex, ref))
     .filter(notEmpty);
 
   for (const thing of relatedThings) {
@@ -809,6 +812,7 @@ export const returnDisabilityStatusTable = (
  * @returns An array of evaluated and formatted SDOH questionnaire data.
  */
 export const evaluateSocialDeterminantsOfHealth = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const socialFuncObs = evaluateAll(
     fhirBundle,
     fhirPathMappings.historyOfSocialFunction,
@@ -823,7 +827,7 @@ export const evaluateSocialDeterminantsOfHealth = (fhirBundle: Bundle) => {
       items={socialFuncObs.map((socialFunc) => {
         const domainRef = evaluateOne(socialFunc, fhirPathMappings.hasMember);
 
-        const domain = evaluateReference<Observation>(fhirBundle, domainRef);
+        const domain = evaluateReference<Observation>(fhirIndex, domainRef);
 
         const questionnaireResponsesRefs = evaluateAll(
           domain,
@@ -833,7 +837,7 @@ export const evaluateSocialDeterminantsOfHealth = (fhirBundle: Bundle) => {
         const domainQuestionsAndAnswers = questionnaireResponsesRefs.map(
           (ref) => {
             const questionnaireResponse =
-              evaluateReference<QuestionnaireResponse>(fhirBundle, ref);
+              evaluateReference<QuestionnaireResponse>(fhirIndex, ref);
 
             const items = evaluateAll(
               questionnaireResponse,

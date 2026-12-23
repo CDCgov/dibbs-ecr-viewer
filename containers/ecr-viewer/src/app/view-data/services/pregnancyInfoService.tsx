@@ -24,7 +24,6 @@ import {
   evaluateAllReferences,
   evaluateOne,
   evaluateReference,
-  evaluateReference2,
   evaluateValue,
   evaluateDisplayValue,
 } from "@/app/utils/evaluate";
@@ -43,7 +42,7 @@ import {
   sortResourcesByDate,
 } from "@/app/view-data/utils/fhir-data-utils";
 
-import { FhirIndex } from "./fhirResourcesIndexService";
+import { FhirIndex, getFhirIndex } from "./fhirResourcesIndexService";
 
 // =============================================================================
 // Patient Info: Pregnancy Data
@@ -202,6 +201,7 @@ const evaluatePregnancyStatus = (fhirBundle: Bundle) => {
 };
 
 const evaluatePregnancyStatusEntries = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const pregnancyOutcomeObservations = evaluateAll(
     fhirBundle,
     fhirPathMappings.pregnancyOutcome,
@@ -268,7 +268,7 @@ const evaluatePregnancyStatusEntries = (fhirBundle: Bundle) => {
 
         const procedures = o.partOf
           ?.map((ref) => {
-            return evaluateReference<Procedure>(fhirBundle, ref.reference);
+            return evaluateReference<Procedure>(fhirIndex, ref.reference);
           })
           .filter((proc): proc is Procedure => proc != undefined);
 
@@ -314,7 +314,7 @@ const evaluatePregnancyStatusEntries = (fhirBundle: Bundle) => {
 
     ob.hasMember?.forEach((ref) => {
       const supplementalObservation: Observation | undefined =
-        evaluateReference(fhirBundle, ref.reference);
+        evaluateReference(fhirIndex, ref.reference);
       data.push({
         title: toTitleCase(
           evaluateValue(supplementalObservation, fhirPathMappings.code),
@@ -426,6 +426,7 @@ const evaluatePregnancyMedicationsAdministered = (
   const pregnancyMedicationAdministrationRefs =
     evaluateAllReferences<MedicationAdministration>(
       fhirBundle,
+      fhirIndex,
       fhirPathMappings.pregnancyMedicationAdministrationRefs,
     );
 
@@ -433,7 +434,7 @@ const evaluatePregnancyMedicationsAdministered = (
     (medicationAdministration) => {
       let medication: Medication | undefined;
       if (medicationAdministration?.medicationReference?.reference) {
-        medication = evaluateReference2(
+        medication = evaluateReference(
           fhirIndex,
           medicationAdministration.medicationReference.reference,
         );
@@ -477,7 +478,7 @@ const evaluatePregnancySummary = (fhirBundle: Bundle, fhirIndex: FhirIndex) => {
   const pregnancySummaryObs: Observation[] = [];
 
   observation?.hasMember?.forEach((memberRef) => {
-    const memberObs = evaluateReference2<Observation>(fhirIndex, memberRef);
+    const memberObs = evaluateReference<Observation>(fhirIndex, memberRef);
     if (memberObs) {
       pregnancySummaryObs.push(memberObs);
     }

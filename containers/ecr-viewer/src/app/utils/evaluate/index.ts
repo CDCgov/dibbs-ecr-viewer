@@ -34,11 +34,10 @@ import { notEmpty } from "@/app/utils/data-utils";
 import {
   FhirIndex,
   clearFhirIndexCache,
-  getFhirIndex,
   getResourceById,
 } from "@/app/view-data/services/fhirResourcesIndexService";
 
-import fhirPathMappings, { PathTypes, ValueX, FhirPath } from "./fhir-paths";
+import { PathTypes, ValueX, FhirPath } from "./fhir-paths";
 
 let evaluateCache = new WeakMap<object, Map<string, unknown[]>>();
 
@@ -369,70 +368,16 @@ export const isFhirDateTime = (str: string): boolean => {
 };
 
 /**
- * Evaluates a reference in a FHIR bundle. The resulting type of the expected resource
+ * Resolves a reference using a previously built FHIR index. The expected resource type
  * must be provided as a type parameter. This will also be checked at runtime and an
  * error logged if it does not match.
  *
- * Expects a single element to be returned from the reference. If more than one is evaluated, the
- * first will be returned and an error will be logged to the console with information
- * on the evaluation.
- * @param fhirData - The FHIR resource.
- * @param ref - The reference string (e.g., "Patient/123").
- * @returns The FHIR Resource or undefined if not found.
- */
-export const evaluateReference = <T extends Resource>(
-  fhirData: FhirData,
-  ref?: string | Reference,
-): T | undefined => {
-  if (typeof ref !== "string") {
-    ref = formatReference(ref);
-  }
-  if (!ref) return undefined;
-
-  const [resourceType, id] = ref.split("/");
-  if (
-    resourceType &&
-    id &&
-    fhirData &&
-    "resourceType" in fhirData &&
-    fhirData.resourceType === "Bundle"
-  ) {
-    const index = getFhirIndex(fhirData);
-    // Preserve the legacy first-match result and diagnostic for duplicate IDs.
-    if (!index.hasDuplicateIds) return evaluateReference2<T>(index, ref);
-  }
-
-  const result = evaluateOneAndCheck<T>(
-    fhirData,
-    fhirPathMappings.resolve.path,
-    resourceType,
-    {
-      resourceType,
-      id,
-    },
-  );
-
-  if (result && result?.resourceType !== resourceType) {
-    console.error(
-      `Resource type mismatch: Expected ${resourceType}, but got ${result?.resourceType}`,
-    );
-  }
-
-  return result;
-};
-
-/**
- * Evaluates a reference to return a resource. The resulting type of the expected resource
- * must be provided as a type parameter. This will also be checked at runtime and an
- * error logged if it does not match.
- *
- * Expects a single element to be returned from the reference.
+ * For duplicate type/ID pairs, returns the first resource and logs a diagnostic.
  * @param fhirIndex - FHIR resources indexed by type & by ID
  * @param ref - The reference string (e.g., "Patient/123").
  * @returns The FHIR Resource or undefined if not found.
  */
-// TODO: Eventually want this to replace evaluateReference completely
-export const evaluateReference2 = <T extends Resource>(
+export const evaluateReference = <T extends Resource>(
   fhirIndex: FhirIndex,
   ref?: string | Reference,
 ): T | undefined => {
@@ -442,6 +387,7 @@ export const evaluateReference2 = <T extends Resource>(
   if (!ref) return undefined;
 
   const [resourceType, id] = ref.split("/");
+  if (!resourceType || !id) return undefined;
   const result = getResourceById<T>(
     fhirIndex,
     resourceType as T["resourceType"],
@@ -454,7 +400,7 @@ export const evaluateReference2 = <T extends Resource>(
     );
   }
 
-  return result as T;
+  return result;
 };
 
 type RefPathTypes = {
@@ -466,33 +412,37 @@ type RefPathTypes = {
 /**
  * Evaluates a reference and then fetches the referred to resource
  * @param fhirData - The FHIR resource.
+ * @param fhirIndex - Index of the bundle containing the referenced resources.
  * @param pathToRef - A fhir path mapping that returns a string reference
  * @param context - Optional context to evaluate the reference with
  * @returns The referred to resource or undefined
  */
 export const evaluateOneReference = <T extends Resource>(
   fhirData: FhirData,
+  fhirIndex: FhirIndex,
   pathToRef: FhirPath<RefPathTypes>,
   context?: Context,
 ): T | undefined => {
   const ref = evaluateOne(fhirData, pathToRef, context);
-  return evaluateReference<T>(fhirData, ref);
+  return evaluateReference<T>(fhirIndex, ref);
 };
 
 /**
  * Evaluates all references and then fetches the referred to resources
  * @param fhirData - The FHIR resource.
+ * @param fhirIndex - Index of the bundle containing the referenced resources.
  * @param pathToRef - A fhir path mapping that returns a string reference
  * @param context - Optional context to evaluate the reference with
  * @returns The referred to resource or undefined
  */
 export const evaluateAllReferences = <T extends Resource>(
   fhirData: FhirData,
+  fhirIndex: FhirIndex,
   pathToRef: FhirPath<RefPathTypes>,
   context?: Context,
 ): T[] => {
   const refs = evaluateAll(fhirData, pathToRef, context);
   return refs
-    .map((ref) => evaluateReference<T>(fhirData, ref))
+    .map((ref) => evaluateReference<T>(fhirIndex, ref))
     .filter(notEmpty);
 };

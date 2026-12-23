@@ -11,11 +11,13 @@ import {
   evaluateOne,
   evaluateOneReference,
   evaluateReference,
-  evaluateReference2,
   evaluateValue,
 } from "@/app/utils/evaluate";
 import fhirPathMappings from "@/app/utils/evaluate/fhir-paths";
-import { FhirIndex } from "@/app/view-data/services/fhirResourcesIndexService";
+import {
+  FhirIndex,
+  getFhirIndex,
+} from "@/app/view-data/services/fhirResourcesIndexService";
 
 describe("evaluate", () => {
   let fhirPathEvaluateSpy: jest.SpyInstance;
@@ -371,13 +373,14 @@ describe("Evaluate Reference", () => {
     try {
       const otherPatient: Patient = { resourceType: "Patient", id: "2" };
       const bundle = makeBundle([patient, otherPatient]);
+      const fhirIndex = getFhirIndex(bundle);
 
-      expect(evaluateReference(bundle, "Patient/1")).toBe(patient);
-      expect(evaluateReference(bundle, { reference: "Patient/2" })).toBe(
+      expect(evaluateReference(fhirIndex, "Patient/1")).toBe(patient);
+      expect(evaluateReference(fhirIndex, { reference: "Patient/2" })).toBe(
         otherPatient,
       );
-      expect(evaluateReference(bundle, "Patient/1")).toBe(patient);
-      expect(evaluateReference(bundle, "Patient/missing")).toBeUndefined();
+      expect(evaluateReference(fhirIndex, "Patient/1")).toBe(patient);
+      expect(evaluateReference(fhirIndex, "Patient/missing")).toBeUndefined();
       expect(spy).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
@@ -386,40 +389,50 @@ describe("Evaluate Reference", () => {
 
   it("keeps resources with the same ID in different bundles separate", () => {
     const otherPatient: Patient = { ...patient, active: false };
-    expect(evaluateReference(makeBundle(), "Patient/1")).toBe(patient);
-    expect(evaluateReference(makeBundle([otherPatient]), "Patient/1")).toBe(
-      otherPatient,
+    expect(evaluateReference(getFhirIndex(makeBundle()), "Patient/1")).toBe(
+      patient,
     );
+    expect(
+      evaluateReference(getFhirIndex(makeBundle([otherPatient])), "Patient/1"),
+    ).toBe(otherPatient);
   });
 
   it("clears the reference index along with cached evaluations", () => {
     const bundle = makeBundle();
-    expect(evaluateReference(bundle, "Patient/2")).toBeUndefined();
+    expect(
+      evaluateReference(getFhirIndex(bundle), "Patient/2"),
+    ).toBeUndefined();
     const otherPatient: Patient = { resourceType: "Patient", id: "2" };
     bundle.entry!.push({ resource: otherPatient });
 
     clearEvaluateCache();
 
-    expect(evaluateReference(bundle, "Patient/2")).toBe(otherPatient);
+    expect(evaluateReference(getFhirIndex(bundle), "Patient/2")).toBe(
+      otherPatient,
+    );
   });
 
-  it("returns the first duplicate and preserves the diagnostic", () => {
+  it("resolves duplicates without FHIRPath and diagnoses only the duplicated reference", () => {
     const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const evaluateSpy = jest.spyOn(require("fhirpath"), "evaluate");
     try {
       const duplicate: Patient = { ...patient, active: false };
-      expect(
-        evaluateReference(makeBundle([patient, duplicate]), "Patient/1"),
-      ).toBe(patient);
-      expect(spy).toHaveBeenCalledWith(
-        expect.stringContaining("Expected one result, but got 2."),
+      const unique: Patient = { resourceType: "Patient", id: "2" };
+      const fhirIndex = getFhirIndex(
+        makeBundle([patient, duplicate, duplicate, unique]),
       );
+      expect(evaluateReference(fhirIndex, "Patient/2")).toBe(unique);
+      expect(evaluateReference(fhirIndex, "Patient/missing")).toBeUndefined();
+      expect(spy).not.toHaveBeenCalled();
+      expect(evaluateReference(fhirIndex, "Patient/1")).toBe(patient);
+      expect(spy).toHaveBeenCalledWith(
+        expect.stringContaining("Expected one result, but got 3."),
+      );
+      expect(evaluateSpy).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
+      evaluateSpy.mockRestore();
     }
-  });
-
-  it("preserves support for array inputs", () => {
-    expect(evaluateReference([makeBundle()], "Patient/1")).toBe(patient);
   });
 
   it("supports the single and multiple reference helpers", () => {
@@ -437,28 +450,60 @@ describe("Evaluate Reference", () => {
       path: "entry.resource.Patient.link.other",
     };
 
-    expect(evaluateAllReferences(bundle, path)).toEqual([linkedPatient]);
+    expect(evaluateAllReferences(bundle, getFhirIndex(bundle), path)).toEqual([
+      linkedPatient,
+    ]);
     expect(
-      evaluateOneReference(bundle, { ...path, path: `${path.path}.first()` }),
+      evaluateOneReference(bundle, getFhirIndex(bundle), {
+        ...path,
+        path: `${path.path}.first()`,
+      }),
+    ).toBe(linkedPatient);
+    // The reference source can also be a resource or an array; resolution uses
+    // the explicit bundle index regardless of where the references originate.
+    const resourcePath = { ...path, path: "link.other" };
+    expect(
+      evaluateAllReferences(
+        [referringPatient],
+        getFhirIndex(bundle),
+        resourcePath,
+      ),
+    ).toEqual([linkedPatient]);
+    expect(
+      evaluateOneReference(
+        referringPatient,
+        getFhirIndex(bundle),
+        {
+          ...resourcePath,
+          path: "link.other.where(reference = %ref)",
+        },
+        { ref: "Patient/2" },
+      ),
     ).toBe(linkedPatient);
   });
 
   it.each([
     undefined,
     {},
+    "",
+    "Patient",
+    "Patient/",
+    "/1",
     "Patient/missing",
     "Observation/1",
     "Patient/toString",
   ])(
     "returns undefined for an absent reference or resource: %p",
     (reference) => {
-      expect(evaluateReference(makeBundle(), reference)).toBeUndefined();
+      expect(
+        evaluateReference(getFhirIndex(makeBundle()), reference),
+      ).toBeUndefined();
     },
   );
 
   it("should return undefined if resource not found", () => {
     const actual = evaluateReference<Observation>(
-      BundleMiscNotes as unknown as Bundle,
+      getFhirIndex(BundleMiscNotes as unknown as Bundle),
       "Observation/1234",
     );
 
@@ -466,7 +511,7 @@ describe("Evaluate Reference", () => {
   });
   it("should return the resource if the resource is available", () => {
     const actual = evaluateReference<Patient>(
-      BundlePatient as unknown as Bundle,
+      getFhirIndex(BundlePatient as unknown as Bundle),
       "Patient/99999999-4p89-4b96-b6ab-c46406839cea",
     );
 
@@ -475,7 +520,7 @@ describe("Evaluate Reference", () => {
   });
 });
 
-describe("Evaluate Reference 2", () => {
+describe("Evaluate Reference with supplied indexes", () => {
   const resource1 = {
     fullUrl: "urn:uuid:1",
     resource: {
@@ -503,7 +548,7 @@ describe("Evaluate Reference 2", () => {
   };
 
   it("should return undefined if resource not found", () => {
-    const actual = evaluateReference2<Observation>(
+    const actual = evaluateReference<Observation>(
       fhirIndexBundleSample,
       "Observation/not-valid-id",
     );
@@ -511,7 +556,7 @@ describe("Evaluate Reference 2", () => {
     expect(actual).toBeUndefined();
   });
   it("should return the resource if the resource is available", () => {
-    const actual = evaluateReference2<Observation>(
+    const actual = evaluateReference<Observation>(
       fhirIndexBundleSample,
       "Observation/2",
     );
@@ -533,7 +578,7 @@ describe("Evaluate Reference 2", () => {
         },
       },
     };
-    evaluateReference2<Patient>(fhirIndexMismatch, "Patient/1");
+    evaluateReference<Patient>(fhirIndexMismatch, "Patient/1");
     expect(consoleSpy).toHaveBeenCalledWith(
       expect.stringContaining("Resource type mismatch"),
     );

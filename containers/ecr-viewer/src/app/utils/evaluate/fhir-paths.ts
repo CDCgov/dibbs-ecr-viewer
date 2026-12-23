@@ -113,7 +113,6 @@ export type PathTypes = {
   rrConditions: Observation;
   clinicalReasonForVisit: string;
   patientVitalSigns: Observation;
-  resolve: unknown;
   activeProblems: Condition;
   activeProblemsStatus: string;
   activeProblemsOnsetAge: ValueX;
@@ -510,11 +509,6 @@ const _fhirPathMappings: { [K in FhirPathKeys]: Omit<FhirPath<K>, "name"> } = {
   patientVitalSigns: {
     type: "Observation",
     path: "entry.resource.Observation.where(category.coding.exists(system = 'http://terminology.hl7.org/CodeSystem/observation-category' and code = 'vital-signs'))",
-  },
-
-  resolve: {
-    type: "unknown",
-    path: "entry.resource.where(resourceType = %resourceType).where(id = %id)",
   },
 
   // Clinical Info

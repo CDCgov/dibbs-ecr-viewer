@@ -53,6 +53,11 @@ const fhirIndexBundleSample = {
 
 describe("fhirResourcesIndexService Tests", () => {
   describe("getFhirIndex Tests", () => {
+    it("returns an empty index when no bundle is available", () => {
+      const index = getFhirIndex(undefined);
+      expect(getResourcesByType(index, "Patient")).toEqual([]);
+      expect(getResourceById(index, "Patient", "1")).toBeUndefined();
+    });
     it("reuses the index only for the same bundle object", () => {
       const index = getFhirIndex(BundleSample);
       expect(getFhirIndex(BundleSample)).toBe(index);
@@ -63,7 +68,7 @@ describe("fhirResourcesIndexService Tests", () => {
       clearFhirIndexCache();
       expect(getFhirIndex(BundleSample)).not.toBe(index);
     });
-    it("flags duplicate IDs within a resource type and keeps the existing indexed result", () => {
+    it("counts duplicate references and keeps all resources in the type list", () => {
       const duplicate: Observation = {
         resourceType: "Observation",
         id: "2",
@@ -75,8 +80,7 @@ describe("fhirResourcesIndexService Tests", () => {
         entry: [...BundleSample.entry!, { resource: duplicate }],
       });
 
-      expect(index.hasDuplicateIds).toBe(true);
-      expect(getResourceById(index, "Observation", "2")).toBe(duplicate);
+      expect(index.duplicateReferenceCounts?.get("Observation/2")).toBe(2);
       expect(getResourcesByType(index, "Observation")).toHaveLength(3);
     });
     it("distinguishes resource types that share an ID", () => {
@@ -86,7 +90,7 @@ describe("fhirResourcesIndexService Tests", () => {
         entry: [...BundleSample.entry!, { resource: patient }],
       });
 
-      expect(index.hasDuplicateIds).toBeUndefined();
+      expect(index.duplicateReferenceCounts).toBeUndefined();
       expect(getResourceById(index, "Patient", "2")).toBe(patient);
       expect(getResourceById(index, "Observation", "2")).toBe(
         resource2.resource,
@@ -101,7 +105,7 @@ describe("fhirResourcesIndexService Tests", () => {
           entry: [{ resource: patient }],
         });
 
-        expect(index.hasDuplicateIds).toBeUndefined();
+        expect(index.duplicateReferenceCounts).toBeUndefined();
         expect(getResourceById(index, "Patient", id)).toBe(patient);
       },
     );
