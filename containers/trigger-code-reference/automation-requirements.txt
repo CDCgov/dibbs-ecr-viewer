@@ -578,9 +578,9 @@ sqlalchemy==2.1.10 \
     # via
     #   -r automation-requirements.in
     #   sqlmodel
-sqlmodel==0.0.50 \
-    --hash=sha256:8828720c5b6c397df72cdd055286846a352b614da80c1ba05ab7a57b2bb90821 \
-    --hash=sha256:df518bc74287e1da0b0d7833cd00f55e77cb1cdc8c27bc29f77eea27acb51c1a
+sqlmodel==0.0.51 \
+    --hash=sha256:7e30062167be6147d00c6ed8001e5017933ffcc382f4e63d13fe40704521c051 \
+    --hash=sha256:b47f47170c3fc0e7f44a2a10931cc400c8c26adde8eebdc54601affd14cbcd4e
     # via -r automation-requirements.in
 tqdm==4.70.2 \
     --hash=sha256:5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e \

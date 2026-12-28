@@ -398,9 +398,9 @@ cryptography==51.0.1 \
     #   google-auth
     #   msal
     #   pyjwt
-fastapi==0.168.1 \
-    --hash=sha256:8d1c9698383b146ec270dbe27d117371d899e0976f703e2b4c404eadc0308e3e \
-    --hash=sha256:d1fb01eb0cd91bb28f9363dd7b5f836e51d38df9d03361fe936d968354cb3d28
+fastapi==0.168.4 \
+    --hash=sha256:20f79c987662b83fffef28c71b4893335f5019638e05ab99d9da7c836bed107a \
+    --hash=sha256:93a769d406576581ac037d6f4b6a16f065b6a010f4749175a11a20506cafaf66
     # via -r requirements.in
 fhirpathpy==3.0.3 \
     --hash=sha256:b5a715e178108419f0167ebf6d4b5a93ac84b182304a6cc600e7a5c48638a71e \
@@ -424,9 +424,9 @@ google-cloud-core==2.7.0 \
     --hash=sha256:874aaf89765db87a9b911b7a2ca7c5068554868eed9e75c7766affe342a2913d \
     --hash=sha256:c18a250904cfdda021eb3ae8b8238c9f9ca272a4cbbfb5cba946b3fe3022eed1
     # via google-cloud-storage
-google-cloud-storage==3.18.1 \
-    --hash=sha256:8183cf425375554640bfa42e5af2017f416cabf04998d79603ca892bbea31eb4 \
-    --hash=sha256:d75c8222b753427ee46e9d57277e0fea27be2934b6e6be2ebd90600c98a43401
+google-cloud-storage==3.18.2 \
+    --hash=sha256:18ca009b2b2d620a392651b66417d52e8111a6a14ecfdf5374f237d3463bca14 \
+    --hash=sha256:dd34504c126b0bbbd6111b2377dd61aa338a95d31347b523a644821a1b634467
     # via -r requirements.in
 google-crc32c==1.8.0 \
     --hash=sha256:014a7e68d623e9a4222d663931febc3033c5c7c9730785727de2a81f87d5bab8 \
@@ -632,15 +632,15 @@ msal-extensions==1.3.1 \
     --hash=sha256:96d3de4d034504e969ac5e85bae8106c8373b5c6568e4c8fa7af2eca9dbe6bca \
     --hash=sha256:c5b0fd10f65ef62b5f1d62f4251d51cbcaf003fcedae8c91b040a488614be1a4
     # via azure-identity
-opentelemetry-api==1.46.1 \
-    --hash=sha256:070965952c8c5c5fe4784b19c1a413aaa9d4f9e0651bc3cbac4aa8a74888acd9 \
-    --hash=sha256:d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5
+opentelemetry-api==1.46.2 \
+    --hash=sha256:8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16 \
+    --hash=sha256:fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e
     # via
     #   fastapi
     #   google-api-core
-phonenumbers==9.0.45 \
-    --hash=sha256:2bfce602d4256317daedaf54749d09c37dca6013f2d35b6c640b763206f93b80 \
-    --hash=sha256:965de6fdf10f5f6f2278154ad461713204f75e197f9fa8244710c52808a48794
+phonenumbers==9.0.46 \
+    --hash=sha256:8d06606ae07b942d7b0824f22ca07e42e434ab13d3fc72a2ae7f4f577c4f0dfb \
+    --hash=sha256:d136471fcdcffcb335afe2707fbb741cc6e607186ca0e067922714a4ff352b83
     # via -r requirements.in
 polling==0.3.2 \
     --hash=sha256:3afd62320c99b725c70f379964bf548b302fc7f04d4604e6c315d9012309cc9a
@@ -1204,9 +1204,9 @@ smartystreets-python-sdk==8.3.0 \
     --hash=sha256:0ad0d44a428c2513387537ed441844bd742f0e7195d523a1d374273a2ab414df \
     --hash=sha256:2079c446cd3938791aec323be50c236ab3db510fecfb112ce6f0e6a0a2ff3c7e
     # via -r requirements.in
-starlette==1.10.0 \
-    --hash=sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4 \
-    --hash=sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b
+starlette==1.11.2 \
+    --hash=sha256:1b1fea89bb142be4c71d5f5570ad4f113a418c5909c5bb351a69a041a4cd89dc \
+    --hash=sha256:90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1
     # via
     #   -r requirements.in
     #   fastapi

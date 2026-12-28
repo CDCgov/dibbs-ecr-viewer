@@ -5,5 +5,5 @@ openpyxl==3.1.5
 python-dotenv>=1.2.4
 requests>=2.34.2
 sqlalchemy>=2.1.10
-sqlmodel>=0.0.50
+sqlmodel>=0.0.51
 tqdm>=4.70.2
