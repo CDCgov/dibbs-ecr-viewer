@@ -1,4 +1,4 @@
-FROM python:3.15.2-alpine
+FROM python:3.15.3-alpine
 
 # Set the working directory in the container
 WORKDIR /code
