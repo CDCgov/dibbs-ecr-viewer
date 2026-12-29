@@ -39,7 +39,7 @@ import {
 import {
   evaluateAll,
   evaluateOne,
-  evaluateReference2,
+  evaluateReference,
   evaluateValue,
   evaluateDisplayValue,
 } from "@/app/utils/evaluate";
@@ -165,7 +165,7 @@ export const getObservations = (
   return sortResourcesByDate(
     (report.result || [])
       .map((obsRef) =>
-        evaluateReference2<Observation>(fhirIndex, obsRef.reference),
+        evaluateReference<Observation>(fhirIndex, obsRef.reference),
       )
       .filter(notEmpty),
     fhirPathMappings.effectiveX,
@@ -576,7 +576,7 @@ export const evaluateDiagnosticReportData = (
       columnName: "Test Method",
       infoPath: "observationDeviceReference",
       applyToValue: (ref) => {
-        const device = evaluateReference2<Device>(fhirIndex, ref);
+        const device = evaluateReference<Device>(fhirIndex, ref);
         return safeParse(device?.deviceName?.[0]?.name ?? "");
       },
       className: "minw-10 width-20",
@@ -822,7 +822,7 @@ const getLabsContent = (
   // A DiagnosticReport can reference more than one Specimen. Resolve all
   // of them so each gets its own "Specimen (Source)" group below.
   const specimens = (report.specimen ?? [])
-    .map((ref) => evaluateReference2<Specimen>(fhirIndex, ref.reference))
+    .map((ref) => evaluateReference<Specimen>(fhirIndex, ref.reference))
     .filter(notEmpty);
 
   const getSpecimenFields = (specimen?: Specimen): DisplayDataProps[] => [

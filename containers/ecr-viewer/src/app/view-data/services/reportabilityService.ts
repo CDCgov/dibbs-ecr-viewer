@@ -8,6 +8,8 @@ import {
 } from "@/app/utils/evaluate";
 import fhirPathMappings from "@/app/utils/evaluate/fhir-paths";
 
+import { getFhirIndex } from "./fhirResourcesIndexService";
+
 export interface ReportableConditions {
   [condition: string]: ReportabilityInfo[];
 }
@@ -32,6 +34,7 @@ export interface Participant {
  * their associated reportability information.
  */
 export const evaluateRRInfo = (fhirBundle: Bundle): ReportableConditions => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const rrConditions = evaluateAll(fhirBundle, fhirPathMappings.rrConditions);
   const reportableConditionsList: ReportableConditions = {};
 
@@ -44,7 +47,7 @@ export const evaluateRRInfo = (fhirBundle: Bundle): ReportableConditions => {
 
     condition?.hasMember?.forEach((ref) => {
       const rrInfoObs: Observation | undefined = evaluateReference(
-        fhirBundle,
+        fhirIndex,
         ref.reference,
       );
       const participants = getResponsibleAgencies(fhirBundle, rrInfoObs);
@@ -101,10 +104,11 @@ export const getResponsibleAgencies = (
   fhirBundle: Bundle,
   observation: Observation | undefined,
 ): Participant[] => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const participants: Participant[] = [];
 
   observation?.performer?.forEach((perfRef) => {
-    const performer = evaluateReference(fhirBundle, perfRef.reference);
+    const performer = evaluateReference(fhirIndex, perfRef.reference);
     const name = evaluateValue(performer, fhirPathMappings.name);
     const role = evaluateValue(performer, fhirPathMappings.organizationType);
 

@@ -31,6 +31,7 @@ import {
   FhirIndex,
   getOneResourceByType,
   getResourcesByType,
+  getFhirIndex,
 } from "./fhirResourcesIndexService";
 
 // =============================================================================
@@ -141,8 +142,10 @@ export const createPatientAgeDataProp = (
   fhirBundle: Bundle,
   patient: Patient | undefined,
 ): DisplayDataProps => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const encounter = evaluateOneReference<Encounter>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.compositionEncounterRef,
   );
   const patientDOBString = evaluateOne(patient, fhirPathMappings.patientDOB);

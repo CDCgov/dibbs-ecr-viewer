@@ -29,6 +29,7 @@ import EvaluateTable, {
 } from "@/app/view-data/components/EvaluateTable";
 
 import { evaluatePractitionerRoleReference } from "./encounterInfoService";
+import { getFhirIndex } from "./fhirResourcesIndexService";
 import { evaluateRRInfo, ReportableConditions } from "./reportabilityService";
 
 interface EcrMetadata {
@@ -68,11 +69,12 @@ export const unknownWarning: ERSDInfo = {
  * @returns An object containing evaluated and formatted eCR metadata.
  */
 export const evaluateEcrMetadata = (fhirBundle: Bundle): EcrMetadata => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const custodianRef = evaluateOne(
     fhirBundle,
     fhirPathMappings.eicrCustodianRef,
   );
-  const custodian = evaluateReference<Organization>(fhirBundle, custodianRef);
+  const custodian = evaluateReference<Organization>(fhirIndex, custodianRef);
 
   const eicrReleaseVersion = (fhirBundle: Bundle) => {
     const releaseVersionMap: Record<string, string> = {

@@ -16,23 +16,32 @@ export interface FhirIndex {
   fhirIndexByTypeAndId: FhirIndexByTypeAndId;
 }
 
+const indexCache = new WeakMap<Bundle, FhirIndex>();
+
 /**
  * Builds an index of FHIR resources from a given FHIR bundle.
  * NOTE: Index should only be accessed indirectly via helper functions below.
+ * Reuses the index for the same bundle object. Use a new bundle object when
+ * entries, resource IDs, or resource types change.
+ * Logs duplicate type/ID pairs and keeps the first match for reference lookups.
  *
  * Extracts all resources from a given FHIR bundle and organizes them into two maps:
  * 1. `fhirIndexByType` – an map of resources keyed by `resourceType` mapping to an array of all resources of that type.
  * 2. `fhirIndexByTypeAndId` – a map of resources keyed by `resourceType` and then by `id`.
- *
- * @param fhirBundle - FHIR bundle
+ * @param fhirBundle - FHIR bundle, or undefined when no data is available.
  * @returns A `FhirIndex` object containing:
  *   - `fhirIndexByType`: FHIR resources grouped by type as arrays.
  *   - `fhirIndexByTypeAndId`: FHIR resources grouped by type and ID for fast lookup.
  * Both will return empty arrays/objects if no resources of a given type exist.
  */
-export const getFhirIndex = (fhirBundle: Bundle): FhirIndex => {
-  const fhirIndexByType: FhirIndexByType = {};
-  const fhirIndexByTypeAndId: FhirIndexByTypeAndId = {};
+export const getFhirIndex = (fhirBundle: Bundle | undefined): FhirIndex => {
+  const cached = fhirBundle && indexCache.get(fhirBundle);
+  if (cached) return cached;
+
+  const fhirIndexByType: FhirIndexByType = Object.create(null);
+  const fhirIndexByTypeAndId: FhirIndexByTypeAndId = Object.create(null);
+  const index: FhirIndex = { fhirIndexByType, fhirIndexByTypeAndId };
+  if (!fhirBundle) return index;
 
   fhirBundle.entry?.forEach((entry) => {
     const resource = entry.resource;
@@ -45,21 +54,28 @@ export const getFhirIndex = (fhirBundle: Bundle): FhirIndex => {
       fhirIndexByType[resourceType].push(resource);
 
       // by Type and ID (map)
-      fhirIndexByTypeAndId[resourceType] ??= {};
-      fhirIndexByTypeAndId[resourceType][resourceId] = resource;
+      const resourcesById: Record<string, Resource> = (fhirIndexByTypeAndId[
+        resourceType
+      ] ??= Object.create(null));
+      if (Object.hasOwn(resourcesById, resourceId)) {
+        console.error(
+          `Multiple resources exist with type ${resourceType} and ID ${resourceId}.`,
+        );
+      } else {
+        resourcesById[resourceId] = resource;
+      }
     }
   });
 
-  return { fhirIndexByType, fhirIndexByTypeAndId };
+  indexCache.set(fhirBundle, index);
+  return index;
 };
 
 /**
  * Returns array of all resources of a specific type (i.e. "Observation").
- *
  * @template T - The expected FHIR Resource type (e.g., Observation, Patient).
  * @param fhirIndex - FHIR resources indexed by type & by ID
  * @param type - The resourceType to retrieve (e.g., "Observation").
- *
  * @returns Array of FHIR resources of type `T`, or empty array if
  * no resources of specified type exist.
  */
@@ -77,11 +93,9 @@ export function getResourcesByType<T extends Resource>(
 /**
  * Returns a single resources of a specific type (i.e. "Patient").
  * Expects one result or none. If multiple results, will error.
- *
  * @template T - The expected FHIR Resource type (e.g. Patient).
  * @param fhirIndex - FHIR resources indexed by type & by ID
  * @param type - The resourceType to retrieve (e.g., "Patient").
- *
  * @returns A single FHIR resource of type `T`, or undefined if
  * no resources of specified type exist.
  * @error When multiple resources are found for the resource type
@@ -106,15 +120,12 @@ export function getOneResourceByType<T extends Resource>(
 }
 
 /**
- * Returns FHIR resource by ID and check resource type.
- * Expects only one resource to be returned.
- * NOTE: should only be accessed by evaluateReference2
- *
+ * Returns the first FHIR resource matching the given type and ID.
+ * NOTE: should only be accessed by evaluateReference
  * @template T - The expected FHIR Resource type (e.g., Observation, Patient).
  * @param fhirIndex - FHIR resources indexed by type & by ID
  * @param type - The resourceType to retrieve (e.g., "Observation").
  * @param id - The unique identifier of the resource.
- *
  * @returns FHIR resource of type `T` if it exists and resourceType matches `type`
  * Returns undefined if no resource exists with given ID and resourceType
  */
@@ -123,6 +134,9 @@ export function getResourceById<T extends Resource>(
   type: T["resourceType"],
   id: string,
 ): T | undefined {
-  const resource = fhirIndex.fhirIndexByTypeAndId[type]?.[id];
-  return resource as T | undefined;
+  if (!Object.hasOwn(fhirIndex.fhirIndexByTypeAndId, type)) return undefined;
+  const resources = fhirIndex.fhirIndexByTypeAndId[type];
+  return resources && Object.hasOwn(resources, id)
+    ? (resources[id] as T)
+    : undefined;
 }

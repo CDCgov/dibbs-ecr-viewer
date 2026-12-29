@@ -6,8 +6,6 @@ import * as matchers from "jest-extended";
 import failOnConsole from "jest-fail-on-console";
 import router from "next-router-mock";
 
-import { clearEvaluateCache } from "./src/app/utils/evaluate";
-
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder;
 
@@ -62,8 +60,4 @@ jest.mock("tabbable", () => {
     isTabbable: (node: HTMLElement, options: object) =>
       lib.isTabbable(node, { ...options, displayCheck: "none" }),
   };
-});
-
-beforeEach(() => {
-  clearEvaluateCache();
 });

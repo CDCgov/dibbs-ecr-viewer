@@ -1,4 +1,5 @@
 import { Bundle, Composition, Observation, Patient } from "fhir/r4";
+
 import {
   FhirIndex,
   getFhirIndex,
@@ -51,6 +52,55 @@ const fhirIndexBundleSample = {
 
 describe("fhirResourcesIndexService Tests", () => {
   describe("getFhirIndex Tests", () => {
+    it("returns an empty index when no bundle is available", () => {
+      const index = getFhirIndex(undefined);
+      expect(getResourcesByType(index, "Patient")).toEqual([]);
+      expect(getResourceById(index, "Patient", "1")).toBeUndefined();
+    });
+    it("reuses the index only for the same bundle object", () => {
+      const index = getFhirIndex(BundleSample);
+      expect(getFhirIndex(BundleSample)).toBe(index);
+      expect(getFhirIndex({ ...BundleSample })).not.toBe(index);
+    });
+    it("keeps each bundle's index when lookups alternate between versions", () => {
+      const original = getFhirIndex(BundleSample);
+      const updatedBundle = {
+        ...BundleSample,
+        entry: BundleSample.entry!.slice(0, 2),
+      };
+      const updated = getFhirIndex(updatedBundle);
+
+      expect(getResourceById(updated, "Observation", "3")).toBeUndefined();
+      expect(getFhirIndex(BundleSample)).toBe(original);
+      expect(getResourceById(original, "Observation", "3")).toBe(
+        resource3.resource,
+      );
+      expect(getFhirIndex(updatedBundle)).toBe(updated);
+    });
+    it("distinguishes resource types that share an ID", () => {
+      const patient: Patient = { resourceType: "Patient", id: "2" };
+      const index = getFhirIndex({
+        ...BundleSample,
+        entry: [...BundleSample.entry!, { resource: patient }],
+      });
+
+      expect(getResourceById(index, "Patient", "2")).toBe(patient);
+      expect(getResourceById(index, "Observation", "2")).toBe(
+        resource2.resource,
+      );
+    });
+    it.each(["__proto__", "constructor", "toString"])(
+      "indexes a resource with the ID %s without treating it as a duplicate",
+      (id) => {
+        const patient: Patient = { resourceType: "Patient", id };
+        const index = getFhirIndex({
+          ...BundleSample,
+          entry: [{ resource: patient }],
+        });
+
+        expect(getResourceById(index, "Patient", id)).toBe(patient);
+      },
+    );
     it("Returns a valid FhirIndex", () => {
       const actual = getFhirIndex(BundleSample);
 
@@ -146,6 +196,14 @@ describe("fhirResourcesIndexService Tests", () => {
     });
   });
   describe("getResourceById Tests", () => {
+    it("does not resolve inherited object properties as resources", () => {
+      expect(
+        getResourceById(fhirIndexBundleSample, "Observation", "toString"),
+      ).toBeUndefined();
+      expect(
+        getResourceById(fhirIndexBundleSample, "constructor" as "Patient", "1"),
+      ).toBeUndefined();
+    });
     it("Returns resource with specified ID", () => {
       const actual = getResourceById<Composition>(
         fhirIndexBundleSample,

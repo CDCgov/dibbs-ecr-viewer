@@ -73,7 +73,7 @@ import { JsonTable } from "@/app/view-data/components/JsonTable";
 import { sortResourcesByDate } from "@/app/view-data/utils/fhir-data-utils";
 
 import { calculatePatientAge, getPatient } from "./demographicsService";
-import { FhirIndex } from "./fhirResourcesIndexService";
+import { FhirIndex, getFhirIndex } from "./fhirResourcesIndexService";
 
 // =============================================================================
 // Clinical Info (Overall)
@@ -401,6 +401,7 @@ const evaluateOutbreakInfo = (fhirBundle: Bundle) => {
 const evaluatePlanOfTreatment = (
   fhirBundle: Bundle,
 ): React.ReactNode | undefined => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const plans = evaluateAll(fhirBundle, fhirPathMappings.planOfTreatment);
   const activities = [];
   const procs = [];
@@ -411,7 +412,7 @@ const evaluatePlanOfTreatment = (
       activities.push(plan);
     } else if (plan.reference?.reference?.startsWith("ServiceRequest/")) {
       const req = evaluateReference<ServiceRequest>(
-        fhirBundle,
+        fhirIndex,
         plan.reference.reference,
       );
       if (req) {
@@ -419,7 +420,7 @@ const evaluatePlanOfTreatment = (
       }
     } else if (plan.reference?.reference?.startsWith("MedicationRequest/")) {
       const req = evaluateReference<MedicationRequest>(
-        fhirBundle,
+        fhirIndex,
         plan.reference.reference,
       );
       if (req) {
@@ -490,6 +491,7 @@ type ModifiedCareTeamParticipant = Omit<
 export const returnCareTeamTable = (
   bundle: Bundle,
 ): React.JSX.Element | undefined => {
+  const fhirIndex = getFhirIndex(bundle);
   const careTeamParticipants = evaluateAll(
     bundle,
     fhirPathMappings.careTeamParticipants,
@@ -536,7 +538,7 @@ export const returnCareTeamTable = (
       }
 
       const practitioner = evaluateReference<Practitioner>(
-        bundle,
+        fhirIndex,
         initialParticipant?.member?.reference,
       );
 
@@ -572,9 +574,11 @@ export const returnCareTeamTable = (
 const evaluateAdministeredMedication = (
   fhirBundle: Bundle,
 ): AdministeredMedicationTableData[] => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const administeredMedications =
     evaluateAllReferences<MedicationAdministration>(
       fhirBundle,
+      fhirIndex,
       fhirPathMappings.adminMedicationsRefs,
     );
 
@@ -582,7 +586,7 @@ const evaluateAdministeredMedication = (
     let medication: Medication | undefined;
     if (medicationAdministration?.medicationReference?.reference) {
       medication = evaluateReference(
-        fhirBundle,
+        fhirIndex,
         medicationAdministration.medicationReference.reference,
       );
     }
@@ -621,8 +625,10 @@ const evaluateAdministeredMedication = (
  * @returns - A formatted table React element representing the list of Medications, or undefined if the array is empty.
  */
 export const returnMedicationsTable = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const medicationStatements = evaluateAllReferences<MedicationStatement>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.medicationStatementRefs,
   );
   if (medicationStatements.length === 0) return;
@@ -638,12 +644,12 @@ export const returnMedicationsTable = (fhirBundle: Bundle) => {
           medicationStatement,
           fhirPathMappings.medicationStatementMedicationRef,
         );
-        const medication = evaluateReference(fhirBundle, medRef);
+        const medication = evaluateReference(fhirIndex, medRef);
         const medRequestRef = evaluateOne(
           medicationStatement,
           fhirPathMappings.medicationStatementMedicationRequestRef,
         );
-        const medicationRequest = evaluateReference(fhirBundle, medRequestRef);
+        const medicationRequest = evaluateReference(fhirIndex, medRequestRef);
         const medDosage = evaluateOne(
           medicationStatement,
           fhirPathMappings.dosage,
@@ -758,12 +764,14 @@ export const returnMedicationsTable = (fhirBundle: Bundle) => {
 export const returnProceduresTable = (
   fhirBundle: Bundle,
 ): React.JSX.Element | undefined => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   // Literal Procedure resources
   const procedures = evaluateAll(fhirBundle, fhirPathMappings.procedures);
 
   // References to Observations in the procedure history section
   const obs = evaluateAllReferences<Observation>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.procedureHistoryRefs,
   );
 
@@ -806,6 +814,7 @@ export const returnProceduresTable = (
 };
 
 const evaluateProcedureDetails = (fhirBundle: Bundle, procedure: Element) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const content = [
     {
       title: "Reason",
@@ -848,7 +857,7 @@ const evaluateProcedureDetails = (fhirBundle: Bundle, procedure: Element) => {
     {
       title: "Product",
       value: evaluateAll(procedure, fhirPathMappings.procedureProductRef)
-        .map((r) => evaluateReference<Device>(fhirBundle, r.reference))
+        .map((r) => evaluateReference<Device>(fhirIndex, r.reference))
         .filter(notEmpty)
         .map((d) =>
           [
@@ -865,12 +874,12 @@ const evaluateProcedureDetails = (fhirBundle: Bundle, procedure: Element) => {
       title: "Medication",
       value: evaluateAll(procedure, fhirPathMappings.procedureMedRef)
         .map((r) =>
-          evaluateReference<MedicationAdministration>(fhirBundle, r.reference),
+          evaluateReference<MedicationAdministration>(fhirIndex, r.reference),
         )
         .filter(notEmpty)
         .map((ma) => {
           const med = evaluateReference<Medication>(
-            fhirBundle,
+            fhirIndex,
             ma.medicationReference?.reference,
           );
           return formatCodeableConcept(med?.code);
@@ -882,7 +891,7 @@ const evaluateProcedureDetails = (fhirBundle: Bundle, procedure: Element) => {
       title: "Service Location",
       value: formatAddress(
         evaluateReference<Location>(
-          fhirBundle,
+          fhirIndex,
           evaluateOne(procedure, fhirPathMappings.procedureLocationRef)
             ?.reference,
         )?.address,
@@ -891,7 +900,7 @@ const evaluateProcedureDetails = (fhirBundle: Bundle, procedure: Element) => {
     {
       title: "Organization",
       value: evaluateAll(procedure, fhirPathMappings.procedureOrgRef)
-        .map((r) => evaluateReference<Organization>(fhirBundle, r.reference))
+        .map((r) => evaluateReference<Organization>(fhirIndex, r.reference))
         .filter(notEmpty)
         .map((o) =>
           [o.name, formatAddressList(o.address), formatContactPoint(o.telecom)]
@@ -939,6 +948,7 @@ export const returnImmunizations = (
   if (immunizationsArray.length === 0) {
     return undefined;
   }
+  const fhirIndex = getFhirIndex(fhirBundle);
 
   const columnInfo: ColumnInfoInput[] = [
     { columnName: "Name", infoPath: "immunizationsName" },
@@ -977,7 +987,7 @@ export const returnImmunizations = (
       };
 
       const manufacturer = evaluateReference<Organization>(
-        fhirBundle,
+        fhirIndex,
         initialImmunization.manufacturer?.reference,
       );
 

@@ -52,7 +52,11 @@ import {
   evaluateEncounterDiagnosis,
   getLocationName,
 } from "./encounterInfoService";
-import { FhirIndex, getResourcesByType } from "./fhirResourcesIndexService";
+import {
+  FhirIndex,
+  getResourcesByType,
+  getFhirIndex,
+} from "./fhirResourcesIndexService";
 import { evaluateLabInfoData } from "./labsService";
 import { getReportabilityRulesReasons } from "./reportabilityService";
 
@@ -147,13 +151,15 @@ export const evaluateEcrSummaryPatient = (
  * @returns An array of encounter summary objects containing title and value pairs.
  */
 export const evaluateEcrSummaryEncounter = (fhirBundle: Bundle) => {
+  const fhirIndex = getFhirIndex(fhirBundle);
   const encounter = evaluateOneReference<Encounter>(
     fhirBundle,
+    fhirIndex,
     fhirPathMappings.compositionEncounterRef,
   );
 
   const orgRef = evaluateOne(encounter, fhirPathMappings.facilityOrgRef);
-  const org = evaluateReference<Organization>(fhirBundle, orgRef);
+  const org = evaluateReference<Organization>(fhirIndex, orgRef);
 
   return [
     {
@@ -215,7 +221,7 @@ export const evaluateEcrSummaryCondition = (
 
     observation?.hasMember?.forEach((ref) => {
       const rrInfoObs: Observation | undefined = evaluateReference(
-        fhirBundle,
+        fhirIndex,
         ref.reference,
       );
       const { rules } = getReportabilityRulesReasons(rrInfoObs);
