@@ -1,4 +1,5 @@
 import { Storage } from "@google-cloud/storage";
+import { PassThroughClient } from "google-auth-library";
 
 import {
   GCP_SOURCE,
@@ -17,12 +18,22 @@ import {
  */
 export const gcpClient = () => {
   if (process.env.SOURCE === GCP_SOURCE && process.env.ECR_BUCKET_NAME) {
+    const apiEndpoint = process.env.GCP_API_ENDPOINT;
+    const endpoint = apiEndpoint ? URL.parse(apiEndpoint) : null;
+    const isLocalhost = endpoint?.hostname === "localhost";
+
     const storage = new Storage({
-      apiEndpoint: process.env.GCP_API_ENDPOINT,
+      apiEndpoint,
       projectId: process.env.GCP_PROJECT_ID,
-      credentials: process.env.GCP_CREDENTIALS
-        ? JSON.parse(process.env.GCP_CREDENTIALS)
-        : undefined,
+      // Use the configured auth client for resumable uploads to custom endpoints too.
+      useAuthWithCustomEndpoint: true,
+      ...(isLocalhost
+        ? { authClient: new PassThroughClient() }
+        : {
+            credentials: process.env.GCP_CREDENTIALS
+              ? JSON.parse(process.env.GCP_CREDENTIALS)
+              : undefined,
+          }),
     });
     return storage.bucket(process.env.ECR_BUCKET_NAME);
   }

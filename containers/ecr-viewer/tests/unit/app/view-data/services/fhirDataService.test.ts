@@ -3,7 +3,7 @@
  */
 import { S3ServiceException } from "@aws-sdk/client-s3";
 import { BlobServiceClient } from "@azure/storage-blob";
-import { ApiError } from "@google-cloud/storage";
+import { GaxiosError } from "@google-cloud/storage";
 
 import { gcpClient } from "@/app/data/blobStorage/gcpClient";
 import { s3Client } from "@/app/data/blobStorage/s3Client";
@@ -85,13 +85,22 @@ describe("getFhirData", () => {
 
     it("should return 404 when file not found", async () => {
       jest.spyOn(console, "error").mockImplementation(() => {});
+      const config = {
+        url: new URL("https://ecr-viewer.test/1234.json"),
+        headers: new Headers(),
+      };
+      const notFoundResponse = Object.assign(
+        new Response(null, { status: 404 }),
+        {
+          config,
+          data: null,
+        },
+      );
       (gcpClient as jest.Mock).mockReturnValue({
         file: () => ({
           download: () =>
             Promise.reject(
-              new ApiError({
-                code: 404,
-              } as any),
+              new GaxiosError("Not found", config, notFoundResponse),
             ),
         }),
       });
